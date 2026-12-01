@@ -44,7 +44,7 @@ if bashio::config.has_value 'hostname'; then
 fi
 
 if bashio::config.has_value 'port'; then
-  TAILSCALE_FLAGS+=('--port' "$(bashio::config 'port')")
+  TAILSCALED_FLAGS+=('--port' "$(bashio::config 'port')")
 fi
 
 if bashio::config.true 'proxy_serve_ha'; then
