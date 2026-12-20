@@ -1,5 +1,5 @@
 name: Tailscale
-version: "2.0.6"
+version: "2.0.7"
 slug: tailscale-ha
 description: "A zero config VPN"
 url: "https://github.com/iangelov/home-assistant-addons/tree/main/tailscale"
