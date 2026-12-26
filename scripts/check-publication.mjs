@@ -15,8 +15,12 @@ function inspect(image, flags, run, allowMissing = false) {
 
 export function checkImage(image, arch, revision, run = execFileSync) {
   if (inspect(image, ["inspect", "--raw"], run, true) === null) return null;
+  const expectedArch = arch === "aarch64" ? "arm64" : arch;
   const result = inspect(image, ["--override-os", "linux", "--override-arch",
-    arch === "aarch64" ? "arm64" : arch, "inspect", "--no-tags"], run);
+    expectedArch, "inspect", "--no-tags"], run);
+  if (result.Os !== "linux" || result.Architecture !== expectedArch) {
+    throw new Error(`Refusing to reuse ${image}: expected linux/${expectedArch}, got ${result.Os}/${result.Architecture}.`);
+  }
   if (result.Labels?.["org.opencontainers.image.revision"] !== revision) {
     throw new Error(`Refusing to overwrite ${image}: it belongs to another or unknown commit. Bump the version.`);
   }

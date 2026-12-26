@@ -5,9 +5,11 @@ import { checkImage, checkManifest } from "../scripts/check-publication.mjs";
 const image = "ghcr.io/iangelov/amd64-app-tailscale:2.0.1";
 const sha = "a".repeat(40);
 const digest = `sha256:${"b".repeat(64)}`;
-const inspect = (revision = sha) => JSON.stringify({
+const inspect = (revision = sha, Architecture = "amd64", Os = "linux") => JSON.stringify({
   Digest: digest,
   Labels: { "org.opencontainers.image.revision": revision },
+  Architecture,
+  Os,
 });
 const failure = (stderr) => () => { throw Object.assign(new Error("command failed"), { stderr }); };
 
@@ -36,8 +38,15 @@ test("arm images are inspected using the registry's arm64 platform", () => {
   assert.equal(checkImage(image, "aarch64", sha, (command, args) => {
     assert.equal(command, "skopeo");
     if (!args.includes("--raw")) assert.deepEqual(args.slice(0, 4), ["--override-os", "linux", "--override-arch", "arm64"]);
-    return inspect();
+    return inspect(sha, "arm64");
   }), digest);
+});
+
+test("a matching revision does not permit reuse of an image for the wrong platform", () => {
+  for (const output of [inspect(sha, "amd64"), inspect(sha, "arm64", "windows")]) {
+    assert.throws(() => checkImage(image, "aarch64", sha, () => output),
+      /Refusing.*expected linux\/arm64/);
+  }
 });
 
 const sources = ["ghcr.io/iangelov/aarch64-app-tailscale:2.0.1", image];
